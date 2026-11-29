@@ -53,8 +53,18 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 .hide{display:none!important}
 @media(max-width:600px){table{font-size:13px}td,th{font-size:14px}.lane{grid-template-columns:1fr;gap:2px}}
 @media(prefers-reduced-motion:no-preference){.s i{transition:all .2s}}
+/* ── back to apps (shared snippet — keep identical across apps) ── */
+.back-to-apps{display:inline-flex;align-items:center;gap:.4em;padding:6px 12px;border-radius:999px;
+  font:600 13px/1 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;letter-spacing:.02em;
+  text-decoration:none;white-space:nowrap;color:#f2f4f8;background:rgba(12,14,20,.72);
+  border:1px solid rgba(255,255,255,.3);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.back-to-apps:hover{background:rgba(12,14,20,.92);border-color:rgba(255,255,255,.62);color:#fff}
+.back-to-apps:focus-visible{outline:2px solid #7fd1ff;outline-offset:2px}
+.back-to-apps-row{margin:0 0 10px;text-align:left}
+.back-to-apps--pill{position:fixed;top:10px;left:10px;z-index:2147483000;box-shadow:0 2px 8px rgba(0,0,0,.4)}
+@media (max-width:520px){.back-to-apps--pill{top:8px;left:8px}}
 </style></head><body>
-<header class="band"><div class="wrap"><h1>Life Path Simulator</h1><p class="sub">A 2–6 player race inspired by the classic family board game. Give each player a type or a hand-tuned strategy, choose which decisions a human makes, then play one game or run thousands to see the spread of outcomes.</p></div></header>
+<header class="band"><div class="wrap"><p class="back-to-apps-row"><a class="back-to-apps" href="https://apps.precogsoftwareservices.com">← Apps</a></p><h1>Life Path Simulator</h1><p class="sub">A 2–6 player race inspired by the classic family board game. Give each player a type or a hand-tuned strategy, choose which decisions a human makes, then play one game or run thousands to see the spread of outcomes.</p></div></header>
 
 <section class="band boardband"><div class="wrap"><div id="board"></div>
 <div class="legend"><span><i class="s payday"></i>Payday</span><span><i class="s stop"></i>Stop</span><span><i class="s life"></i>Life tile</span><span><i class="s kid"></i>Kid</span><span><i class="s disaster"></i>Disaster / tax</span><span><i class="s gamble"></i>Gamble</span><span><i class="s lawsuit"></i>Lawsuit</span><span><i class="s raise"></i>Raise</span><span><i class="s"></i>Cash event</span></div>
