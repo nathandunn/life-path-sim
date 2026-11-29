@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Life Path Simulator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: playful board-game box, but the numbers are honest
+   IDEA: the game board itself, with a strategy card and a results scoreboard
+   PICTURE: the live track of every lane with tokens moving
+   COLOUR and TYPE: royal blue board, sunshine yellow, tomato red / Fredoka + Nunito
+   LAYOUT: title, board, then strategy cards, then play log or simulation charts */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1430);--ink:light-dark(#101a3a,#eef1ff);--mut:light-dark(#5a6488,#9aa4cc);--board:light-dark(#1b3a8a,#16296b);--card:light-dark(#f2f4fb,#18224a);--line:light-dark(#d7dcef,#2a3566);--y:#ffc93c;--r:#e63946;--you:#2f80ed;--riv:#f2994a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Fredoka,Nunito,sans-serif;font-weight:600;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,5vw,48px);text-wrap:balance}h2{font-size:24px;margin-bottom:12px}
+.band{padding:clamp(20px,3vw,40px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+.sub{color:var(--mut);margin:6px 0 0;max-width:68ch}
+.boardband{background:var(--board);color:#fff}
+.lane{display:grid;grid-template-columns:5.5em minmax(0,1fr);gap:8px;align-items:center;margin:5px 0}
+.lane b{font:600 13px Fredoka,sans-serif;opacity:.85}
+.sq{display:flex;flex-wrap:wrap;gap:3px}
+.s{width:14px;height:14px;border-radius:3px;position:relative;background:#6d7fb8}
+.s.payday{background:#3ecf8e}.s.stop{background:#fff}.s.disaster,.s.tax{background:var(--r)}.s.life{background:#b48cff}.s.kid{background:#ff8fc7}.s.gamble{background:var(--y)}.s.lawsuit{background:#ff6b35}.s.raise{background:#7be0ff}
+.s i{position:absolute;width:10px;height:10px;border-radius:50%;border:2px solid #fff;top:-6px}
+.s i{left:calc(var(--k)*4px - 4px)}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;margin-top:12px;opacity:.9}.legend span{display:flex;align-items:center;gap:5px}.legend .s{width:11px;height:11px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+table{border-collapse:collapse;width:100%}td,th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left;font-size:15px;vertical-align:middle}
+th{font-size:13px;color:var(--mut);font-weight:700}
+select,input{font:16px Nunito,sans-serif;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:40px;width:100%}
+input[type=checkbox]{width:22px;height:22px;min-height:0;accent-color:var(--you)}
+.ck{display:flex;justify-content:center}
+button{font:600 16px Fredoka,sans-serif;min-height:44px;padding:0 18px;border-radius:22px;border:0;background:var(--y);color:#101a3a;cursor:pointer}
+button.alt{background:transparent;border:2px solid var(--line);color:var(--ink)}button:disabled{opacity:.4;cursor:default}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--you);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:end}.row label{display:grid;gap:4px;font-size:13px;color:var(--mut);width:7.5em}
+.tabs{display:flex;gap:8px;margin-bottom:16px}.tabs button{background:transparent;border:2px solid var(--line);color:var(--ink)}.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.pc{border-left:6px solid var(--c)}
+.pl{border-top:6px solid var(--c)}.pl h3{display:flex;gap:8px;align-items:center}.pl .hd{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:8px;margin:10px 0}.pl details summary{cursor:pointer;font-weight:700;font-size:14px;min-height:32px}.pl td{font-size:14px;padding:4px 2px}.pl td:first-child{width:38%}
+.dot{width:14px;height:14px;border-radius:50%;background:var(--c);flex:none}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(7.5em,1fr));gap:4px 12px;font-size:14px;margin-top:8px}.kv div span{display:block;color:var(--mut);font-size:13px}
+.big{font:600 clamp(26px,4vw,38px) Fredoka,sans-serif;white-space:nowrap}
+#log{max-height:340px;overflow:auto;font-size:14px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 14px}
+#log div{padding:2px 0;border-bottom:1px dashed var(--line)}
+#ask{display:none;background:var(--y);color:#101a3a;border-radius:14px;padding:16px;margin:12px 0}#ask.on{display:block}
+#ask .opts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}#ask button{background:#fff}#ask small{display:block;margin-top:6px}
+.bar{height:34px;display:flex;border-radius:10px;overflow:hidden;font:600 14px Fredoka,sans-serif;color:#fff}.bar div{display:flex;align-items:center;padding:0 8px;white-space:nowrap;overflow:hidden}
+.fig{position:relative;height:260px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.note{font-size:13px;color:var(--mut)}
+.hide{display:none!important}
+@media(max-width:600px){table{font-size:13px}td,th{font-size:14px}.lane{grid-template-columns:1fr;gap:2px}}
+@media(prefers-reduced-motion:no-preference){.s i{transition:all .2s}}
+</style></head><body>
+<header class="band"><div class="wrap"><h1>Life Path Simulator</h1><p class="sub">A 2–6 player race inspired by the classic family board game. Give each player a type or a hand-tuned strategy, choose which decisions a human makes, then play one game or run thousands to see the spread of outcomes.</p></div></header>
+
+<section class="band boardband"><div class="wrap"><div id="board"></div>
+<div class="legend"><span><i class="s payday"></i>Payday</span><span><i class="s stop"></i>Stop</span><span><i class="s life"></i>Life tile</span><span><i class="s kid"></i>Kid</span><span><i class="s disaster"></i>Disaster / tax</span><span><i class="s gamble"></i>Gamble</span><span><i class="s lawsuit"></i>Lawsuit</span><span><i class="s raise"></i>Raise</span><span><i class="s"></i>Cash event</span></div>
+</div></section>
+
+<section class="band"><div class="wrap grid2">
+<div class="card" style="grid-column:1/-1"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Players</h2><label>Players<select id="nPl"><option>2</option><option>3</option><option selected>4</option><option>5</option><option>6</option></select></label></div>
+<p class="note">Pick a type, or open the strategy and tune each event. Tick "Ask" to make that call by hand in a single game (hot-seat for any player). Simulations always follow the strategy; set an event to Random to see which option wins more.</p>
+<div class="grid2" id="players"></div></div>
+<div class="card"><h2>Rules in brief</h2><p class="note" style="font-size:14px;margin:0">Money in $k. Start with 200. Spin 1–10. Paydays pay salary when passed. Going negative takes 50k loans, repaid at 60k each at the end. College costs 100 and unlocks degree careers (draw 2, keep one). Stock costs 50: every spin of your number by anyone pays you 10. House sells at retirement for 0.68–1.4× cost. Insurance (30) blocks disasters. Night school costs 100 for a shot at a better degree job. Gamble: 25 to bet, hit your number for 250. Lawsuit: the player you sue pays you 100. Kids and weddings bring gifts from every other player; kids are worth 50 each at the end. Retire safe for +150, or risky: the richest risky retiree takes +300; a lone risky retiree needs a 7+ to collect it.</p></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+<div class="tabs" role="tablist"><button role="tab" id="tbPlay" aria-selected="true">Play one game</button><button role="tab" id="tbSim" aria-selected="false">Simulate N games</button></div>
+<div class="row" style="margin-bottom:16px"><label>Seed<input id="seed" type="number" value="42"></label><label id="nWrap" class="hide">Games<input id="nGames" type="number" value="5000" min="10" max="200000" step="100"></label>
+<button id="go">New game</button><button id="step" class="alt">Next turn</button><button id="auto" class="alt">Auto-play</button></div>
+
+<div id="playView"><div id="ask"><b id="askQ"></b><small id="askHint"></small><div class="opts" id="askOpts"></div></div>
+<div class="grid2" id="pcards" style="margin-bottom:16px"></div><div id="log"><div class="note">Press New game.</div></div></div>
+
+<div id="simView" class="hide"><p id="prog" class="note"></p><div id="simOut"></div></div>
+</div></section>
+
+<script>
+{
+const $=id=>document.getElementById(id), esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const S=(t,v,label)=>({t,v,label});
+const SEG={
+ college:[S('cash',-20,'Textbooks'),S('life',0,'Make lifelong friends'),S('cash',-10,'Spring break'),S('life',0,'Dean\'s list'),S('cash',-10,'Laptop dies'),S('stop','career_degree','Graduate: pick a career')],
+ career:[S('cash',10,'Summer job bonus'),S('life',0,'Find a mentor'),S('stop','career_basic','Pick a career')],
+ main1:[S('payday'),S('cash',-10,'Buy a used car'),S('life',0,'Adopt a dog'),S('raise',10,'Promotion'),S('payday'),S('life',0,'Run a marathon'),S('cash',-15,'Vacation'),S('stop','marriage','Get married'),S('cash',-20,'Honeymoon'),S('payday'),S('life',0,'Volunteer'),S('disaster',30,'Car breaks down'),S('payday'),S('stop','house','Buy a house')],
+ family:[S('kid',1,'Baby girl'),S('cash',-10,'Nursery'),S('kid',1,'Baby boy'),S('payday'),S('life',0,'Family reunion'),S('kid',2,'Twins!'),S('cash',-20,'Minivan'),S('life',0,'School play'),S('payday'),S('kid',1,'Surprise baby'),S('life',0,'Family vacation')],
+ fast:[S('payday'),S('life',0,'Climb a mountain'),S('cash',-30,'Sports car'),S('life',0,'Write a novel'),S('payday'),S('raise',10,'Headhunted')],
+ main2:[S('stop','night','Night school?'),S('payday'),S('disaster',50,'Storm damage'),S('gamble'),S('life',0,'Learn guitar'),S('lawsuit'),S('payday'),S('raise',10,'Raise'),S('disaster',20,'Fender bender'),S('life',0,'Plant a garden'),S('tax',0,'Tax audit'),S('payday'),S('kid',1,'Adopt a child'),S('gamble'),S('life',0,'Learn to sail'),S('cash',-40,'Midlife crisis'),S('payday'),S('lawsuit'),S('life',0,'Grandkids visit'),S('disaster',80,'Flood'),S('life',0,'Start a charity'),S('payday'),S('gamble'),S('cash',-25,'Roof repair'),S('life',0,'World cruise'),S('payday'),S('stop','retire','Retire')]
+};
+const LANES=[['college','College'],['career','Career'],['main1','Main road'],['family','Family'],['fast','Fast lane'],['main2','Late life']];
+const BASIC=[['Barista',30],['Hairstylist',35],['Salesperson',45],['Mechanic',50],['Police officer',60],['Electrician',65],['Entertainer',70],['Athlete',100]];
+const DEGREE=[['Teacher',55],['Accountant',75],['Scientist',80],['Vet',85],['Architect',90],['Engineer',95],['Lawyer',110],['Doctor',120]];
+const LIFE=[50,100,100,150,150,200,250];
+const HOUSES={starter:100,ranch:220,mansion:450};
+const DEC=[
+ ['path','Education',[['college','College'],['career','Career'],['random','Random']]],
+ ['career','Career card',[['best','Top salary']]],
+ ['stock','Bet the market',[['yes','Buy stock'],['no','No stock'],['random','Random']]],
+ ['house','House',[['starter','Starter 100'],['ranch','Ranch 220'],['mansion','Mansion 450'],['afford','Best affordable'],['random','Random']]],
+ ['insurance','Insurance',[['yes','Insure'],['no','Go bare'],['random','Random']]],
+ ['family','Kids',[['family','Family path'],['fast','Fast lane'],['random','Random']]],
+ ['night','Night school',[['low','If pay < 70'],['always','Always'],['never','Never'],['random','Random']]],
+ ['gamble','Gamble spaces',[['no','Never bet'],['yes','Always bet'],['random','Random']]],
+ ['lawsuit','Lawsuit target',[['richest','Richest']]],
+ ['retire','Retirement',[['safe','Safe +150'],['risky','Risky +300'],['adaptive','Risky if ahead'],['random','Random']]]];
+const TYPES={
+ opportunist:['Opportunist',{path:'career',stock:'yes',house:'afford',insurance:'yes',family:'family',night:'low',gamble:'no',retire:'adaptive'}],
+ scholar:['Scholar',{path:'college',stock:'yes',house:'afford',insurance:'yes',family:'fast',night:'always',gamble:'no',retire:'safe'}],
+ family:['Family first',{path:'career',stock:'no',house:'ranch',insurance:'yes',family:'family',night:'never',gamble:'no',retire:'safe'}],
+ roller:['High roller',{path:'college',stock:'yes',house:'mansion',insurance:'no',family:'fast',night:'always',gamble:'yes',retire:'risky'}],
+ pincher:['Penny pincher',{path:'career',stock:'no',house:'starter',insurance:'yes',family:'fast',night:'never',gamble:'no',retire:'safe'}],
+ chaos:['Chaos',{path:'random',stock:'random',house:'random',insurance:'random',family:'random',night:'random',gamble:'random',retire:'random'}]};
+const COLORS=['#2f80ed','#f2994a','#21a366','#9b51e0','#e63946','#14b8a6'];
+const DEF=[['You','opportunist',['path','house','retire']],['Rival 1','scholar'],['Rival 2','family'],['Rival 3','roller'],['Rival 4','pincher'],['Rival 5','chaos']];
+let PL=DEF.map(([name,type,ask])=>({name,type,strat:{...Object.fromEntries(DEC.map(d=>[d[0],d[2][0][0]])),...TYPES[type][1]},ask:Object.fromEntries((ask||[]).map(k=>[k,true]))}));
+try{const sv=JSON.parse(localStorage.getItem('lifesim2')||'null');if(sv){PL=PL.map((p,i)=>sv.PL&&sv.PL[i]?{...p,...sv.PL[i]}:p);$('nPl').value=sv.n||4;$('seed').value=sv.seed||42;$('nGames').value=sv.N||5000}}catch(e){}
+const save=()=>{try{localStorage.setItem('lifesim2',JSON.stringify({PL,n:$('nPl').value,seed:$('seed').value,N:$('nGames').value}))}catch(e){}};
+function renderPlayers(){const n=+$('nPl').value;$('players').innerHTML=PL.slice(0,n).map((p,i)=>`<div class="card pl" style="--c:${COLORS[i]}"><h3><span class="dot"></span>Player ${i+1}</h3><div class="hd"><input id="nm${i}" value="${esc(p.name)}" aria-label="Player ${i+1} name" maxlength="16"><select id="ty${i}" aria-label="Player ${i+1} type">${Object.entries(TYPES).map(([k,[l]])=>`<option value="${k}"${p.type===k?' selected':''}>${l}</option>`).join('')}<option value="custom"${p.type==='custom'?' selected':''}>Custom</option></select></div>
+<details><summary>Strategy and hand control</summary><table><tbody>${DEC.map(([k,l,o])=>`<tr><td>${l}</td><td><select id="s${i}_${k}">${o.map(([v,t])=>`<option value="${v}"${p.strat[k]===v?' selected':''}>${t}</option>`).join('')}</select></td><td><label class="ck" title="Ask"><input type="checkbox" id="a${i}_${k}"${p.ask[k]?' checked':''} aria-label="Ask ${esc(p.name)}: ${l}"></label></td></tr>`).join('')}</tbody></table></details></div>`).join('')}
+$('players').addEventListener('change',e=>{const m=e.target.id.match(/^(nm|ty|s|a)(\d)_?(\w*)$/);if(!m)return;const p=PL[+m[2]],k=m[3];
+ if(m[1]==='nm')p.name=e.target.value.trim()||`Player ${+m[2]+1}`;
+ else if(m[1]==='ty'){p.type=e.target.value;if(TYPES[p.type])Object.assign(p.strat,TYPES[p.type][1]);renderPlayers()}
+ else if(m[1]==='s'){p.strat[k]=e.target.value;const t=Object.entries(TYPES).find(([,[,st]])=>Object.keys(st).every(x=>st[x]===p.strat[x]));p.type=t?t[0]:'custom';$('ty'+m[2]).value=p.type}
+ else p.ask[k]=e.target.checked;save()});
+$('nPl').addEventListener('change',()=>{renderPlayers();save()});$('seed').addEventListener('change',save);$('nGames').addEventListener('change',save);
+renderPlayers();
+function cfg(){return{players:PL.slice(0,+$('nPl').value).map(p=>({name:p.name,strat:{...p.strat},ask:{...p.ask}}))}}
+function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+
+const worth=p=>p.cash+(p.house?p.house.cost:0)+p.kids*50+p.life.reduce((a,b)=>a+b,0)+(p.stock?50:0)-p.loans*60;
+
+function* game(C,R,log){
+ const L=log||(()=>{});
+ const P=C.players.map((c,i)=>({i,name:c.name,cash:200,loans:0,salary:0,career:'—',house:null,insured:false,stock:null,kids:0,life:[],seg:null,idx:-1,retired:false,retire:null,bonus:0,choices:{}}));
+ const add=(p,v)=>{p.cash+=v;if(p.cash<0){const n=Math.ceil(-p.cash/50);p.loans+=n;p.cash+=50*n;L(p,`takes ${n} loan${n>1?'s':''}`)}};
+ const spin=()=>{const n=1+Math.floor(R()*10);for(const q of P)if(q.stock===n){q.cash+=10}return n};
+ const others=p=>P.filter(q=>q!==p);
+ function* ask(p,type,opts,q){const a=yield{p,P,type,opts,q};p.choices[type]=p.choices[type]||a;return a}
+ const draw=(deck,k)=>{const d=deck.slice(),o=[];for(let j=0;j<k;j++)o.push(d.splice(Math.floor(R()*d.length),1)[0]);return o};
+ function* pickCareer(p,cards,q){const opts=cards.map((c,j)=>({id:String(j),label:`${c[0]} (${c[1]}k)`,sal:c[1]}));const a=yield* ask(p,'career',opts,q);const c=cards[+a];p.career=c[0];p.salary=c[1];L(p,`becomes ${c[0]}, salary ${c[1]}k`)}
+ function* land(p,sp){
+  switch(sp.t){
+  case 'payday':add(p,p.salary);L(p,`payday +${p.salary}`);break;
+  case 'cash':add(p,sp.v);L(p,`${sp.label} ${sp.v>0?'+':''}${sp.v}`);break;
+  case 'raise':p.salary+=sp.v;L(p,`${sp.label}: salary ${p.salary}k`);break;
+  case 'life':{const v=LIFE[Math.floor(R()*LIFE.length)];p.life.push(v);L(p,`${sp.label}: life tile`);break}
+  case 'kid':p.kids+=sp.v;for(const q of others(p)){add(q,-10*sp.v);p.cash+=10*sp.v}L(p,`${sp.label}: kids ${p.kids}`);break;
+  case 'disaster':if(p.insured)L(p,`${sp.label}, insured`);else{add(p,-sp.v);L(p,`${sp.label} −${sp.v}`)}break;
+  case 'tax':{const v=Math.round(p.salary/2);add(p,-v);L(p,`tax audit −${v}`);break}
+  case 'lawsuit':{const os=others(p);const a=yield* ask(p,'lawsuit',os.map(q=>({id:String(q.i),label:q.name})),'Lawsuit! Who do you sue?');const q=P[+a];add(q,-100);p.cash+=100;L(p,`sues ${q.name} +100`);break}
+  case 'gamble':{const a=yield* ask(p,'gamble',[{id:'yes',label:'Bet 25k'},{id:'no',label:'Pass'}],'Gamble: bet 25k for a 1-in-10 shot at 250k?');if(a==='yes'){add(p,-25);const n=spin();if(n===10){p.cash+=250;L(p,`bets, spins ${n}: wins 250!`)}else L(p,`bets, spins ${n}: loses 25`)}break}
+  case 'stop':
+   if(sp.v.startsWith('career')){yield* pickCareer(p,draw(sp.v==='career_degree'?DEGREE:BASIC,2),'Pick your career card');
+    if((yield* ask(p,'stock',[{id:'yes',label:'Buy stock (50k)'},{id:'no',label:'No thanks'}],'Buy a stock? Every spin of your number pays 10k'))==='yes'){const free=[1,2,3,4,5,6,7,8,9,10].filter(n=>!P.some(q=>q.stock===n));p.stock=free[Math.floor(R()*free.length)];add(p,-50);L(p,`buys stock #${p.stock}`)}}
+   else if(sp.v==='marriage'){const n=spin(),g=n>=6?30:15;for(const q of others(p)){add(q,-g);p.cash+=g}const v=LIFE[Math.floor(R()*LIFE.length)];p.life.push(v);L(p,`marries, gifts +${g} each`)}
+   else if(sp.v==='house'){const h=yield* ask(p,'house',Object.entries(HOUSES).map(([k,c])=>({id:k,label:`${k[0].toUpperCase()+k.slice(1)} (${c}k)`,cost:c})),`Buy a house (cash ${p.cash}k)`);p.house={kind:h,cost:HOUSES[h]};add(p,-HOUSES[h]);L(p,`buys ${h} for ${HOUSES[h]}`);
+    if((yield* ask(p,'insurance',[{id:'yes',label:'Insure (30k)'},{id:'no',label:'Skip'}],'Buy home and auto insurance?'))==='yes'){p.insured=true;add(p,-30);L(p,'buys insurance')}}
+   else if(sp.v==='night'){if((yield* ask(p,'night',[{id:'enroll',label:'Enroll (100k)'},{id:'skip',label:'Skip'}],`Night school? Current salary ${p.salary}k`))==='enroll'){add(p,-100);const cur=[p.career,p.salary];L(p,'enrolls in night school');yield* pickCareer(p,[cur,...draw(DEGREE,2)],'Keep your job or take a new one')}}
+   else if(sp.v==='retire'){const a=yield* ask(p,'retire',[{id:'safe',label:'Safe (+150k)'},{id:'risky',label:'Risky (+300k contest)'}],`Retire: you ~${worth(p)}k, ${others(p).map(q=>q.name+' ~'+worth(q)+'k').join(', ')}`);p.retire=a;p.retired=true;L(p,`retires (${a})`)}
+  }
+ }
+ for(const p of P){const a=yield* ask(p,'path',[{id:'college',label:'College (−100k)'},{id:'career',label:'Start working'}],'College or career?');p.seg=a;if(a==='college'){add(p,-100);L(p,'goes to college')}else L(p,'starts working')}
+ let turns=0;
+ while(P.some(p=>!p.retired)&&turns<2000){for(const p of P){if(p.retired)continue;yield{type:'turn',p,P};turns++;
+  const n=spin();L(p,`spins ${n}`);let sp;
+  for(let k=0;k<n;k++){
+   if(p.idx+1>=SEG[p.seg].length){if(p.seg==='main1')p.seg=yield* ask(p,'family',[{id:'family',label:'Family path'},{id:'fast',label:'Fast lane'}],'Fork: family path or fast lane?');else p.seg=(p.seg==='family'||p.seg==='fast')?'main2':'main1';p.idx=0}else p.idx++;
+   sp=SEG[p.seg][p.idx];
+   if(sp.t==='stop')break;
+   if(sp.t==='payday'&&k<n-1){add(p,p.salary);L(p,`passes payday +${p.salary}`)}
+  }
+  yield* land(p,sp);}}
+ // scoring
+ for(const p of P){p.sale=p.house?Math.round(p.house.cost*(0.6+0.08*spin())):0;p.pre=p.cash+p.sale+p.kids*50+p.life.reduce((a,b)=>a+b,0)+(p.stock?50:0)-p.loans*60}
+ const risky=P.filter(p=>p.retire==='risky');
+ for(const p of P)if(p.retire==='safe')p.bonus=150;
+ if(risky.length>1){const top=risky.reduce((a,b)=>b.pre>a.pre?b:a);top.bonus=300}else if(risky.length===1&&spin()>=7)risky[0].bonus=300;
+ for(const p of P){p.total=p.pre+p.bonus;L(p,`final ${p.total}k (house sold ${p.sale}, bonus ${p.bonus})`)}
+ const mx=Math.max(...P.map(p=>p.total)),w=P.filter(p=>p.total===mx);
+ return{P,winner:w.length>1?-1:w[0].i,turns};
+}
+
+function auto(C,d,R){const p=d.p,s=C.players[p.i].strat[d.type],o=d.opts;
+ if(s==='random')return o[Math.floor(R()*o.length)].id;
+ switch(d.type){
+ case 'career':return o.reduce((a,b)=>b.sal>a.sal?b:a).id;
+ case 'house':if(s==='afford'){const ok=o.filter(x=>x.cost<=p.cash);return(ok.length?ok[ok.length-1]:o[0]).id}return s;
+ case 'night':return s==='always'?'enroll':s==='never'?'skip':p.salary<70?'enroll':'skip';
+ case 'lawsuit':return String(d.P.filter(q=>q!==p).reduce((a,b)=>worth(b)>worth(a)?b:a).i);
+ case 'retire':if(s==='adaptive')return d.P.filter(q=>q!==p).every(q=>worth(p)>worth(q))?'risky':'safe';return s;
+ default:return s}}
+
+// ---------- board ----------
+function drawBoard(P){$('board').innerHTML=LANES.map(([k,l])=>`<div class="lane"><b>${l}</b><div class="sq">${SEG[k].map((sp,j)=>`<div class="s ${sp.t}" title="${esc(sp.label||sp.t)}">${(P||[]).filter(p=>p.seg===k&&p.idx===j).map((p,n)=>`<i style="background:${COLORS[p.i]};--k:${n}"></i>`).join('')}</div>`).join('')}</div></div>`).join('')}
+drawBoard();
+
+// ---------- single game ----------
+let G=null,busy=false,autoT=null,resolveAsk=null,resolveTurn=null;
+const logEl=$('log');
+function log(p,msg){const d=document.createElement('div');d.style.color=COLORS[p.i];d.textContent=`${p.name}: ${msg}`;logEl.prepend(d)}
+function cards(P,res){$('pcards').innerHTML=P.map(p=>{const sp=p.seg?SEG[p.seg][Math.max(p.idx,0)]:null;return`<div class="card pc" style="--c:${COLORS[p.i]}"><h3>${esc(p.name)}${res&&res.winner===p.i?' — winner':''}</h3><div class="big">${res?p.total:worth(p)}k</div><div class="note">${res?'final score':'estimated worth'}${sp?' · on: '+esc(sp.label||sp.t):''}</div><div class="kv">
+<div><span>Cash</span>${p.cash}k</div><div><span>Career</span>${esc(p.career)}</div><div><span>Salary</span>${p.salary}k</div><div><span>Loans</span>${p.loans}</div><div><span>House</span>${p.house?p.house.kind:'—'}</div><div><span>Insured</span>${p.insured?'yes':'no'}</div><div><span>Stock</span>${p.stock?'#'+p.stock:'—'}</div><div><span>Kids</span>${p.kids}</div><div><span>Life tiles</span>${p.life.length}</div><div><span>Retired</span>${p.retire||'—'}</div></div></div>`}).join('')}
+function stopAuto(){clearInterval(autoT);autoT=null;$('auto').textContent='Auto-play'}
+async function play(){
+ stopAuto();const C=cfg(),R=mulberry(+$('seed').value||1);logEl.innerHTML='';
+ const g=game(C,R,log);const my={};G=my;let r=g.next();
+ while(!r.done&&G===my){const d=r.value;
+  if(d.type==='turn'){cards(d.P);drawBoard(d.P);await new Promise(res=>resolveTurn=res);if(G!==my)return;r=g.next();continue}
+  let a;if(C.players[d.p.i].ask[d.type]&&d.opts.length>1){cards(d.P);drawBoard(d.P);a=await askUser(d,auto(C,d,mulberry(7)));if(G!==my)return}else a=auto(C,d,R);
+  r=g.next(a)}
+ if(G!==my)return;stopAuto();cards(r.value.P,r.value);drawBoard(r.value.P);const w=r.value.winner;const d=document.createElement('div');d.innerHTML=`<b>${w<0?'Tie game':esc(r.value.P[w].name)+' wins'} after ${r.value.turns} turns.</b>`;logEl.prepend(d);G=null}
+function askUser(d,hint){stopAuto();return new Promise(res=>{$('askQ').textContent=`${d.p.name}: ${d.q||d.type}`;const ho=d.opts.find(o=>o.id===hint);$('askHint').textContent=ho?`Strategy card says: ${ho.label}`:'';$('askOpts').innerHTML=d.opts.map(o=>`<button data-id="${esc(o.id)}">${esc(o.label)}</button>`).join('');$('ask').className='on';resolveAsk=id=>{$('ask').className='';resolveAsk=null;res(id)};$('askOpts').querySelector('button').focus()})}
+$('askOpts').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&resolveAsk)resolveAsk(b.dataset.id)});
+const nextTurn=()=>{if(resolveTurn){const f=resolveTurn;resolveTurn=null;f()}};
+$('step').onclick=()=>{if(!G)play();else nextTurn()};
+$('auto').onclick=()=>{if(autoT){stopAuto();return}if(!G)play();$('auto').textContent='Pause';autoT=setInterval(()=>{if(!resolveAsk)nextTurn()},matchMedia('(prefers-reduced-motion:reduce)').matches?30:180)};
+
+// ---------- simulation ----------
+const q=(a,f)=>a[Math.min(a.length-1,Math.floor(f*a.length))];
+function stats(a){const s=a.slice().sort((x,y)=>x-y),m=s.reduce((x,y)=>x+y,0)/s.length,sd=Math.sqrt(s.reduce((x,y)=>x+(y-m)**2,0)/s.length);return{m,sd,p10:q(s,.1),med:q(s,.5),p90:q(s,.9),min:s[0],max:s[s.length-1]}}
+function hist(svg,series){const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;const all=series.flatMap(s=>s.v);const s=all.slice().sort((a,b)=>a-b);const lo=q(s,.005),hi=q(s,.995);const nb=W<520?24:40,bw=(hi-lo)/nb||1;
+ const counts=series.map(se=>{const c=new Array(nb).fill(0);for(const v of se.v){const b=Math.min(nb-1,Math.max(0,Math.floor((v-lo)/bw)));c[b]++}return c.map(x=>x/se.v.length)});
+ const mx=Math.max(...counts.flat()),pl=8,pr=8,pt=10,pb=26,iw=W-pl-pr,ih=H-pt-pb;
+ let o='';series.forEach((se,k)=>{o+=`<path d="${counts[k].map((c,j)=>`${j?'L':'M'}${pl+j*iw/nb},${pt+ih-c/mx*ih}L${pl+(j+1)*iw/nb},${pt+ih-c/mx*ih}`).join('')}L${pl+iw},${pt+ih}L${pl},${pt+ih}Z" fill="${se.c}" fill-opacity="${series.length>2?.12:.28}" stroke="${se.c}" stroke-width="2"/>`});
+ const ticks=W<520?3:5;for(let t=0;t<=ticks;t++){const v=lo+(hi-lo)*t/ticks,x=pl+iw*t/ticks;o+=`<text x="${x}" y="${H-6}" font-size="12" fill="currentColor" opacity=".7" text-anchor="${t===0?'start':t===ticks?'end':'middle'}">${Math.round(v)}k</text>`}
+ if(lo<0&&hi>0){const x=pl+(-lo)/(hi-lo)*iw;o+=`<line x1="${x}" x2="${x}" y1="${pt}" y2="${pt+ih}" stroke="currentColor" stroke-dasharray="3 3" opacity=".5"/>`}
+ o+=`<line x1="${pl}" x2="${pl+iw}" y1="${pt+ih}" y2="${pt+ih}" stroke="currentColor" opacity=".3"/>`;svg.innerHTML=o}
+let simRun=0;
+function simulate(){const C=cfg(),np=C.players.length,N=Math.max(10,Math.min(200000,+$('nGames').value||1000)),R=mulberry(+$('seed').value||1),run=++simRun;
+ const tot=C.players.map(()=>[]),wins=new Array(np+1).fill(0),cond=C.players.map(()=>({})),margin=[];let i=0;$('go').disabled=true;
+ const chunk=()=>{if(run!==simRun)return;const end=Math.min(N,i+300);for(;i<end;i++){const g=game(C,R,null);let r=g.next();while(!r.done){const d=r.value;r=g.next(d.type==='turn'?undefined:auto(C,d,R))}const{P,winner}=r.value;
+   wins[winner<0?np:winner]++;margin.push(P[0].total-Math.max(...P.slice(1).map(p=>p.total)));
+   P.forEach(p=>{tot[p.i].push(p.total);for(const k in p.choices){if(C.players[p.i].strat[k]!=='random')continue;const key=k+'|'+p.choices[k];const c=cond[p.i][key]||(cond[p.i][key]={n:0,w:0,s:0});c.n++;c.s+=p.total;if(winner===p.i)c.w++}})}
+  $('prog').textContent=`Ran ${i.toLocaleString()} of ${N.toLocaleString()} games`;if(i<N)setTimeout(chunk,0);else{$('go').disabled=false;report(C,N,tot,wins,cond,margin)}};chunk()}
+function report(C,N,tot,wins,cond,margin){const np=C.players.length,st=tot.map(stats),pct=x=>(100*x/N).toFixed(1)+'%',ms=stats(margin),nm=i=>esc(C.players[i].name);
+ const best=wins.slice(0,np).reduce((b,w,i)=>w>wins[b]?i:b,0),fair=100/np;
+ const lab=(k,id)=>{const d=DEC.find(x=>x[0]===k);const o={enroll:'Enroll',skip:'Skip'}[id];return`${d[1]}: ${o||(d[2].find(x=>x[0]===id)||[0,id])[1]}`};
+ const condRows=C.players.flatMap((pl,pi)=>Object.entries(cond[pi]).sort().map(([k,c])=>{const[t,id]=k.split('|');return`<tr><td style="color:${COLORS[pi]}">${nm(pi)}</td><td>${esc(lab(t,id))}</td><td class="num">${c.n.toLocaleString()}</td><td class="num">${(100*c.w/c.n).toFixed(1)}%</td><td class="num">${Math.round(c.s/c.n)}k</td></tr>`}));
+ $('simOut').innerHTML=`<h2>${nm(best)} wins ${pct(wins[best])} of ${N.toLocaleString()} games</h2><p class="note">An even ${np}-way split would be ${fair.toFixed(1)}% each.</p>
+<div class="bar" role="img" aria-label="Win share">${wins.map((w,i)=>w?`<div style="width:${100*w/N}%;background:${i<np?COLORS[i]:'#888'}" title="${i<np?nm(i):'Tie'} ${pct(w)}">${i<np?nm(i):'Tie'} ${pct(w)}</div>`:'').join('')}</div>
+<div class="grid2" style="margin-top:16px"><div class="card"><h3>Final score distribution</h3><p class="note">${C.players.map((p,i)=>`<span style="color:${COLORS[i]}">■</span> ${nm(i)}`).join(' &nbsp;')} · share of games per bin, central 99%</p><div class="fig"><svg id="h1"></svg></div></div>
+<div class="card"><h3>${C.players[0].name==='You'?'Your':nm(0)+'’s'} margin over the best rival</h3><p class="note">Right of the dashed line is a win · median ${Math.round(ms.med)}k · P10 ${Math.round(ms.p10)}k · P90 ${Math.round(ms.p90)}k</p><div class="fig"><svg id="h2"></svg></div></div></div>
+<div class="card scroll" style="margin-top:16px"><table><thead><tr><th>Player</th><th class="num">Wins</th><th class="num">Mean</th><th class="num">Std dev</th><th class="num">P10</th><th class="num">Median</th><th class="num">P90</th><th class="num">Min</th><th class="num">Max</th></tr></thead><tbody>
+${st.map((s,i)=>`<tr><td style="color:${COLORS[i]}">${nm(i)}</td><td class="num">${pct(wins[i])}</td>${[s.m,s.sd,s.p10,s.med,s.p90,s.min,s.max].map(v=>`<td class="num">${Math.round(v)}k</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+${condRows.length?`<div class="card scroll" style="margin-top:16px"><h3>What the random choices did</h3><p class="note">Win rate and mean score split by each event set to Random.</p><table><thead><tr><th>Player</th><th>Choice</th><th class="num">Games</th><th class="num">Win rate</th><th class="num">Mean</th></tr></thead><tbody>${condRows.join('')}</tbody></table></div>`:`<p class="note">Tip: set an event to Random, or use the Chaos type, to see which option wins more.</p>`}`;
+ const draw=()=>{hist($('h1'),tot.map((v,i)=>({v,c:COLORS[i]})));hist($('h2'),[{v:margin,c:COLORS[0]}])};const ro=new ResizeObserver(draw);ro.observe($('h1'));draw()}
+
+// ---------- tabs ----------
+let mode='play';
+function setMode(m){mode=m;$('tbPlay').setAttribute('aria-selected',m==='play');$('tbSim').setAttribute('aria-selected',m==='sim');$('playView').classList.toggle('hide',m!=='play');$('simView').classList.toggle('hide',m!=='sim');$('nWrap').classList.toggle('hide',m!=='sim');$('step').classList.toggle('hide',m!=='play');$('auto').classList.toggle('hide',m!=='play');$('go').textContent=m==='play'?'New game':'Run simulation'}
+$('tbPlay').onclick=()=>setMode('play');$('tbSim').onclick=()=>setMode('sim');
+$('go').onclick=()=>{if(mode==='play'){G=null;resolveTurn=null;resolveAsk=null;$('ask').className='';play()}else simulate()};
+}
+</script></body></html>
