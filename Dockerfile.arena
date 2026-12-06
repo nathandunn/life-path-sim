@@ -1,0 +1,11 @@
+# Life Path's Arena runner: Arena's generic runner (nathandunn/arena arena/runner.py) playing this
+# game's jobs with Node (arena.js: check / computer / play).
+FROM node:22-alpine
+RUN apk add --no-cache python3
+WORKDIR /app
+COPY engine.js arena.js ./
+ADD https://raw.githubusercontent.com/nathandunn/arena/main/arena/runner.py /opt/arena/runner.py
+ENV ARENA_GAME=life-path-sim \
+    ARENA_DATA=/data \
+    GAME_CMD='["node","/app/arena.js"]'
+CMD ["python3", "/opt/arena/runner.py"]

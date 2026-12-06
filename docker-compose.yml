@@ -1,0 +1,20 @@
+# life-path-sim.apps.precogsoftwareservices.com: the page (nginx, with the /api/arena/ proxy) and
+# its Arena runner, which plays this game's league jobs from Arena's shared data folder.
+services:
+  web:
+    build: .
+    container_name: life-path-sim
+    restart: unless-stopped
+    networks: [web]
+  arena:
+    build:
+      context: .
+      dockerfile: Dockerfile.arena
+    container_name: life-path-sim-arena
+    restart: unless-stopped
+    volumes:
+      - /workspace/data/arena:/data
+    networks: [web]
+networks:
+  web:
+    external: true
