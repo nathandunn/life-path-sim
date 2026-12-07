@@ -187,7 +187,7 @@ $('go').onclick=()=>{if(mode==='play'){G=null;resolveTurn=null;resolveAsk=null;$
   try { code = localStorage.getItem(KEY) || ''; } catch (e) {}
   const keep = c => { code = c; try { c ? localStorage.setItem(KEY, c) : localStorage.removeItem(KEY); } catch (e) {} };
   const call = (method, path, body) => fetch(API + path, {method, credentials: 'same-origin', headers: {'Content-Type': 'application/json'},
-    body: body ? JSON.stringify(body) : undefined}).then(r => r.json().then(j => { if (!r.ok) throw new Error(j.error || ('HTTP ' + r.status)); return j; }));
+    body: body ? JSON.stringify(body) : undefined}).then(r => r.json().then(j => { if (!r.ok) throw new Error(j.need === 'signin' ? 'Online play needs a Google sign-in first (the link above); the admin then approves you.' : (j.error || ('HTTP ' + r.status))); return j; }));
   const say = (t, bad) => { $('arStatus').textContent = t || ''; $('arStatus').style.color = bad ? 'var(--r, #e63946)' : ''; };
   // Player 1's card, as the page saved it (or the default Opportunist)
   function mine() {
@@ -197,10 +197,19 @@ $('go').onclick=()=>{if(mode==='play'){G=null;resolveTurn=null;resolveAsk=null;$
     const strat = {...base, ...E.TYPES.opportunist[1], ...((p && p.strat) || {})};
     return {name: ((p && p.name) || 'You').slice(0, 30), strat};
   }
+  const SIGNIN = 'https://arena.apps.precogsoftwareservices.com/signin?next=' + encodeURIComponent(location.origin + '/#arena');
+  let acct = null;
+  function who() {   // the Arena account line: online play needs a Google sign-in the admin has approved
+    const a = acct;
+    return '<p class="note">' + (!a ? `Online play needs a Google sign-in, approved once by the admin. <a href="${SIGNIN}">Sign in on Arena</a>`
+      : a.status === 'approved' ? `Signed in as ${esc(a.email)}.`
+      : a.status === 'pending' ? `Signed in as ${esc(a.email)} - waiting for the admin's approval. Solo play is yours meanwhile.`
+      : `Signed in as ${esc(a.email)} - not allowed to play online.`) + '</p>';
+  }
   const STATUS = {open: 'Open for entries', ready: 'All in - starting', checking: 'Checking entries', playing: 'Being played', final: 'Playing the final', done: 'Played', failed: "Couldn't be played"};
   function show(lg) {
     const you = (lg.clubs || []).filter(c => c.you).map(c => c.name);
-    let h = `<p><b>League ${esc(lg.code)}</b> · ${esc(STATUS[lg.status] || lg.status)} · ${lg.entries.length} of ${lg.players} entered</p>`;
+    let h = who() + `<p><b>League ${esc(lg.code)}</b> · ${esc(STATUS[lg.status] || lg.status)} · ${lg.entries.length} of ${lg.players} entered</p>`;
     h += '<p class="note">' + lg.entries.map(e => esc(e.team) + (e.you ? ' (you)' : '')).join(', ') + '</p>';
     if (lg.progress && lg.status !== 'done') h += `<p class="note">${lg.progress.done} of ${lg.progress.of} steps done</p>`;
     if (lg.champion) h += `<p><b>Champion: ${esc(lg.champion)}</b>${lg.champion_human ? '' : ' (a preset)'}</p>`;
@@ -219,7 +228,7 @@ $('go').onclick=()=>{if(mode==='play'){G=null;resolveTurn=null;resolveAsk=null;$
   }
   function load() { call('GET', '/league/' + code).then(show).catch(e => { say(e.message, true); keep(''); start(); }); }
   function start() {
-    let h = '<p style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><span>New league for</span>';
+    let h = who() + '<p style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><span>New league for</span>';
     [1, 2, 3, 4, 6].forEach(n => { h += `<button class="alt" data-n="${n}">${n === 1 ? 'just me' : n + ' players'}</button>`; });
     h += '</p><p style="display:flex;flex-wrap:wrap;gap:8px"><input id="arCode" placeholder="League code" maxlength="8" aria-label="League code" style="text-transform:uppercase"><button class="alt" id="arJoin">Join</button></p>';
     $('arBody').innerHTML = h;
@@ -227,7 +236,7 @@ $('go').onclick=()=>{if(mode==='play'){G=null;resolveTurn=null;resolveAsk=null;$
     $('arJoin').onclick = () => { const c = $('arCode').value.trim().toUpperCase().replace(/[^A-Z2-9]/g, ''); if (c.length !== 6) { say('A league code is 6 letters and numbers.', true); return; } keep(c); say(''); load(); };
   }
   // get an Arena ID (cookie) first, then the league we were in
-  fetch('/api/arena/me', {credentials: 'same-origin'}).then(r => r.json()).then(() => { code ? load() : start(); })
+  fetch('/api/arena/me', {credentials: 'same-origin'}).then(r => r.json()).then(me => { acct = me.account || null; code ? load() : start(); })
     .catch(() => { say("Arena can't be reached right now.", true); start(); });
 })();
 </script>
