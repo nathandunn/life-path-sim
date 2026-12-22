@@ -53,6 +53,37 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 .hide{display:none!important}
 @media(max-width:600px){table{font-size:13px}td,th{font-size:14px}.lane{grid-template-columns:1fr;gap:2px}}
 @media(prefers-reduced-motion:no-preference){.s i{transition:all .2s}}
+/* screens: setup, then play or results */
+.fold{background:var(--card);border:1px solid var(--line);border-radius:14px;margin:0 0 14px}
+.fold>summary{cursor:pointer;padding:12px 16px;min-height:44px;font:600 17px/1.3 Fredoka,Nunito,sans-serif}
+.fold>summary small{font:400 14px/1.4 Nunito,sans-serif;color:var(--mut)}
+.fold>.in{padding:0 16px 16px}
+.fold.blue{background:var(--board);color:#fff;border-color:transparent}
+summary:focus-visible{outline:3px solid var(--you);outline-offset:2px;border-radius:14px}
+#board{position:relative}
+.lane{margin:0 0 6px}.sq{gap:14px 4px;padding-top:10px}
+.sq .s{width:26px;height:26px;border-radius:6px;border:0;padding:0;min-height:0;color:#101a3a;font:700 13px/26px Nunito,sans-serif;text-align:center;cursor:pointer}
+.sq .s.sel{outline:3px solid var(--y);outline-offset:1px}
+.sq .s.go{width:52px;background:#fff}
+.legend .s{width:20px;height:20px;border-radius:5px;color:#101a3a;font:700 12px/20px Nunito,sans-serif;text-align:center;font-style:normal}
+.tok{position:absolute;left:0;top:0;width:24px;height:24px;border-radius:50%;border:2px solid #fff;color:#fff;font:700 11px/20px Nunito,sans-serif;text-align:center;box-shadow:0 2px 5px rgba(0,0,0,.45);pointer-events:none;z-index:1}
+.tok.now{z-index:3;box-shadow:0 0 0 3px var(--y),0 2px 6px rgba(0,0,0,.5)}
+@media(prefers-reduced-motion:no-preference){.tok{transition:transform .3s ease-out}}
+#sqInfo{font-size:14px;margin:10px 0 0;min-height:1.5em}
+.prow{border-left:6px solid var(--c);background:var(--card);border-radius:12px;margin:0 0 8px}
+.prow>summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 14px 8px 10px;min-height:52px}
+.prow>summary::-webkit-details-marker{display:none}
+.prow .tg{width:28px;height:28px;border-radius:50%;background:var(--c);color:#fff;font:700 12px/28px Nunito,sans-serif;text-align:center}
+.prow .nm{font-weight:700;line-height:1.3}.prow .nm small{display:block;font-weight:400;font-size:13px;color:var(--mut)}
+.prow .w{font:600 20px Fredoka,sans-serif;white-space:nowrap}
+.prow .kv{padding:0 14px 12px;margin:0}
+.dock{position:sticky;bottom:0;z-index:5;background:var(--bg);border-top:1px solid var(--line);padding:10px 0;margin:0 0 14px}
+#turn{margin:0 0 8px;font-size:15px;line-height:1.4}
+.dock #ask{margin:0 0 10px}
+.top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:14px}
+.top h2{margin:0}
+@media(max-width:600px){#board{display:flex;flex-wrap:wrap;gap:4px 8px}#board .lane{margin:0;width:100%;gap:0}#board .lane.half{width:auto}#board .lane b{line-height:1.2}.sq{gap:12px 4px;padding-top:7px}.sq .s.go{width:32px}}
+@media(min-width:900px){#boardBox .sq .s{width:30px;height:30px;line-height:30px}#boardBox .sq .s.go{width:60px}}
 /* ── back to apps (shared snippet — keep identical across apps) ── */
 .back-to-apps{display:inline-flex;align-items:center;gap:.4em;padding:6px 12px;border-radius:999px;
   font:600 13px/1 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;letter-spacing:.02em;
@@ -64,29 +95,32 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 .back-to-apps--pill{position:fixed;top:10px;left:10px;z-index:2147483000;box-shadow:0 2px 8px rgba(0,0,0,.4)}
 @media (max-width:520px){.back-to-apps--pill{top:8px;left:8px}}
 </style></head><body>
-<header class="band"><div class="wrap"><p class="back-to-apps-row"><a class="back-to-apps" href="https://apps.precogsoftwareservices.com">← Apps</a></p><h1>Life Path Simulator</h1><p class="sub">A 2–6 player race inspired by the classic family board game. Give each player a type or a hand-tuned strategy, choose which decisions a human makes, then play one game or run thousands to see the spread of outcomes.</p></div></header>
-
-<section class="band boardband"><div class="wrap"><div id="board"></div>
-<div class="legend"><span><i class="s payday"></i>Payday</span><span><i class="s stop"></i>Stop</span><span><i class="s life"></i>Life tile</span><span><i class="s kid"></i>Kid</span><span><i class="s disaster"></i>Disaster / tax</span><span><i class="s gamble"></i>Gamble</span><span><i class="s lawsuit"></i>Lawsuit</span><span><i class="s raise"></i>Raise</span><span><i class="s"></i>Cash event</span></div>
-</div></section>
-
-<section class="band"><div class="wrap grid2">
-<div class="card" style="grid-column:1/-1"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Players</h2><label>Players<select id="nPl"><option>2</option><option>3</option><option selected>4</option><option>5</option><option>6</option></select></label></div>
-<p class="note">Pick a type, or open the strategy and tune each event. Tick "Ask" to make that call by hand in a single game (hot-seat for any player). Simulations always follow the strategy; set an event to Random to see which option wins more.</p>
-<div class="grid2" id="players"></div></div>
-<div class="card"><h2>Rules in brief</h2><p class="note" style="font-size:14px;margin:0">Money in $k. Start with 200. Spin 1–10. Paydays pay salary when passed. Going negative takes 50k loans, repaid at 60k each at the end. College costs 100 and unlocks degree careers (draw 2, keep one). Stock costs 50: every spin of your number by anyone pays you 10. House sells at retirement for 0.68–1.4× cost. Insurance (30) blocks disasters. Night school costs 100 for a shot at a better degree job. Gamble: 25 to bet, hit your number for 250. Lawsuit: the player you sue pays you 100. Kids and weddings bring gifts from every other player; kids are worth 50 each at the end. Retire safe for +150, or risky: the richest risky retiree takes +300; a lone risky retiree needs a 7+ to collect it.</p></div>
-</div></section>
-
+<main id="scSetup">
+<header class="band"><div class="wrap"><p class="back-to-apps-row"><a class="back-to-apps" href="https://apps.precogsoftwareservices.com">← Apps</a></p><h1>Life Path Simulator</h1><p class="sub">Set up the table, then play one game or run thousands.</p></div></header>
 <section class="band" style="padding-top:0"><div class="wrap">
-<div class="tabs" role="tablist"><button role="tab" id="tbPlay" aria-selected="true">Play one game</button><button role="tab" id="tbSim" aria-selected="false">Simulate N games</button></div>
-<div class="row" style="margin-bottom:16px"><label>Seed<input id="seed" type="number" value="42"></label><label id="nWrap" class="hide">Games<input id="nGames" type="number" value="5000" min="10" max="200000" step="100"></label>
-<button id="go">New game</button><button id="step" class="alt">Next turn</button><button id="auto" class="alt">Auto-play</button></div>
+<div class="tabs" role="tablist"><button role="tab" id="tbPlay" aria-selected="true">Play one game</button><button role="tab" id="tbSim" aria-selected="false">Simulate many</button></div>
+<div class="row" style="margin-bottom:14px"><label>Players<select id="nPl"><option>2</option><option>3</option><option selected>4</option><option>5</option><option>6</option></select></label><label>Seed<input id="seed" type="number" value="42"></label><label id="nWrap" class="hide">Games<input id="nGames" type="number" value="5000" min="10" max="200000" step="100"></label></div>
+<p class="note" id="setupNote"></p>
+<div class="grid2" id="players"></div>
+<div class="row" style="margin:16px 0 22px"><button id="go">Start game</button><button id="resume" class="alt hide">Back to current game</button></div>
+<div id="slotSetup">
+<details class="fold" id="rulesBox"><summary>Rules</summary><div class="in"><p style="margin:0;font-size:15px">Money in $k. Start with 200. Spin 1–10. Paydays pay salary when passed. Going negative takes 50k loans, repaid at 60k each at the end. College costs 100 and unlocks degree careers (draw 2, keep one). Stock costs 50: every spin of your number by anyone pays you 10. House sells at retirement for 0.68–1.4× cost. Insurance (30) blocks disasters. Night school costs 100 for a shot at a better degree job. Gamble: 25 to bet, hit your number for 250. Lawsuit: the player you sue pays you 100. Kids and weddings bring gifts from every other player; kids are worth 50 each at the end. Retire safe for +150, or risky: the richest risky retiree takes +300; a lone risky retiree needs a 7+ to collect it.</p></div></details>
+<details class="fold blue" id="boardBox"><summary>Board</summary><div class="in"><div id="board"></div><p id="sqInfo">Tap a square to see what it does.</p>
+<div class="legend"><span><i class="s payday">$</i>Payday</span><span><i class="s stop">!</i>Stop and decide</span><span><i class="s life">★</i>Life tile</span><span><i class="s kid">1</i>Kids</span><span><i class="s disaster">×</i>Disaster</span><span><i class="s tax">%</i>Tax</span><span><i class="s gamble">?</i>Gamble</span><span><i class="s lawsuit">§</i>Lawsuit</span><span><i class="s raise">↑</i>Raise</span><span><i class="s">±</i>Cash event</span></div></div></details>
+</div></div></section></main>
 
-<div id="playView"><div id="ask"><b id="askQ"></b><small id="askHint"></small><div class="opts" id="askOpts"></div></div>
-<div class="grid2" id="pcards" style="margin-bottom:16px"></div><div id="log"><div class="note">Press New game.</div></div></div>
-
+<main id="scRun" class="hide"><section class="band"><div class="wrap">
+<div class="top"><a class="back-to-apps" href="https://apps.precogsoftwareservices.com">← Apps</a><button id="change" class="alt">Change setup</button></div>
+<details class="fold" id="recap"><summary>Setup <small id="recapLine"></small></summary><div class="in" id="recapBody"></div></details>
+<div id="playView"><div id="slotBoard"></div>
+<div class="dock"><p id="turn" aria-live="polite"></p>
+<div id="ask"><b id="askQ"></b><small id="askHint"></small><div class="opts" id="askOpts"></div></div>
+<div class="row"><button id="step">Next turn</button><button id="auto" class="alt">Auto-play</button><button id="again" class="hide">Play again</button></div></div>
+<div id="pcards"></div>
+<details class="fold" id="logBox"><summary>Full log</summary><div class="in"><div id="log"></div></div></details></div>
 <div id="simView" class="hide"><p id="prog" class="note"></p><div id="simOut"></div></div>
-</div></section>
+<div id="slotRules" style="margin-top:14px"></div>
+</div></section></main>
 
 <section class="band" id="arena" style="padding-top:0"><div class="wrap"><div class="card">
 <h2>Arena: pit your strategy against other people's</h2>
@@ -117,29 +151,54 @@ renderPlayers();
 function cfg(){return{players:PL.slice(0,+$('nPl').value).map(p=>({name:p.name,strat:{...p.strat},ask:{...p.ask}}))}}
 
 // ---------- board ----------
-function drawBoard(P){$('board').innerHTML=LANES.map(([k,l])=>`<div class="lane"><b>${l}</b><div class="sq">${SEG[k].map((sp,j)=>`<div class="s ${sp.t}" title="${esc(sp.label||sp.t)}">${(P||[]).filter(p=>p.seg===k&&p.idx===j).map((p,n)=>`<i style="background:${COLORS[p.i]};--k:${n}"></i>`).join('')}</div>`).join('')}</div></div>`).join('')}
-drawBoard();
+const GLYPH={payday:'$',stop:'!',life:'★',disaster:'×',tax:'%',gamble:'?',lawsuit:'§',raise:'↑'};
+const glyph=sp=>sp.t==='cash'?(sp.v>0?'+':'−'):sp.t==='kid'?sp.v:GLYPH[sp.t];
+const tell=sp=>({payday:'Payday: collect your salary, also when you pass it',stop:`${sp.label}: everyone stops here`,life:`${sp.label}: draw a life tile, revealed at the end`,
+ kid:`${sp.label}: ${sp.v} more in the family, gifts from every player`,disaster:`${sp.label}: pay ${sp.v}k unless insured`,tax:`${sp.label}: pay half your salary`,
+ gamble:'Gamble: bet 25k to win 250k',lawsuit:'Lawsuit: take 100k from another player',raise:`${sp.label}: salary up ${sp.v}k`,cash:`${sp.label}: ${sp.v>0?'collect':'pay'} ${Math.abs(sp.v)}k`}[sp.t]);
+const where=p=>!p.seg||p.idx<0?'Start':`${LANES.find(l=>l[0]===p.seg)[1]}: ${SEG[p.seg][p.idx].label||{payday:'Payday',gamble:'Gamble',lawsuit:'Lawsuit'}[SEG[p.seg][p.idx].t]}`;
+const tag=n=>{const w=n.trim().split(/\s+/);return(w.length>1?w[0][0]+w[w.length-1][0]:w[0][0]||'?').toUpperCase()};
+$('board').innerHTML='<div class="lane half"><b>Start</b><div class="sq"><button class="s go" tabindex="-1" data-k="start">Go</button></div></div>'+LANES.map(([k,l])=>`<div class="lane${SEG[k].length<7&&k!=='fast'?' half':''}"><b>${l}</b><div class="sq">${SEG[k].map((sp,j)=>`<button class="s ${sp.t}" tabindex="-1" data-k="${k}-${j}" title="${esc(tell(sp))}">${glyph(sp)}</button>`).join('')}</div></div>`).join('');
+const cellOf={};$('board').querySelectorAll('[data-k]').forEach(c=>cellOf[c.dataset.k]=c);
+let toks=[],lastP=null,lastNow=-1;
+function clearTokens(){toks.forEach(t=>t.remove());toks=[];lastP=null}
+function drawBoard(P,now=-1){lastP=P;lastNow=now;if(!P||!$('board').offsetWidth)return;
+ const at={};P.forEach(p=>{const k=!p.seg||p.idx<0?'start':`${p.seg}-${p.idx}`;(at[k]=at[k]||[]).push(p)});
+ for(const k in at){const c=cellOf[k],m=at[k].length;at[k].forEach((p,n)=>{let t=toks[p.i];
+  if(!t){t=toks[p.i]=document.createElement('span');t.className='tok';t.style.background=COLORS[p.i];t.textContent=tag(p.name);t.title=p.name;$('board').append(t)}
+  const x=Math.max(0,Math.min($('board').clientWidth-24,c.offsetLeft+(c.offsetWidth-24)/2+(n-(m-1)/2)*18));
+  t.style.transform=`translate(${x}px,${c.offsetTop-10}px)`;t.classList.toggle('now',p.i===now)})}}
+const boardRO=new ResizeObserver(()=>drawBoard(lastP,lastNow));boardRO.observe($('board'));
+$('board').addEventListener('click',e=>{const c=e.target.closest('[data-k]');if(!c)return;$('board').querySelectorAll('.sel').forEach(x=>x.classList.remove('sel'));c.classList.add('sel');
+ const[k,j]=c.dataset.k.split('-');const here=(lastP||[]).filter(p=>(!p.seg||p.idx<0?'start':`${p.seg}-${p.idx}`)===c.dataset.k).map(p=>p.name);
+ $('sqInfo').textContent=(k==='start'?'Start: choose college or a career':tell(SEG[k][j]))+(here.length?`. Here now: ${here.join(', ')}`:'')});
 
 // ---------- single game ----------
-let G=null,busy=false,autoT=null,resolveAsk=null,resolveTurn=null;
+let G=null,C0=null,autoT=null,resolveAsk=null,resolveTurn=null,msgs=[];const openP=new Set();
 const logEl=$('log');
-function log(p,msg){const d=document.createElement('div');d.style.color=COLORS[p.i];d.textContent=`${p.name}: ${msg}`;logEl.prepend(d)}
-function cards(P,res){$('pcards').innerHTML=P.map(p=>{const sp=p.seg?SEG[p.seg][Math.max(p.idx,0)]:null;return`<div class="card pc" style="--c:${COLORS[p.i]}"><h3>${esc(p.name)}${res&&res.winner===p.i?' — winner':''}</h3><div class="big">${res?p.total:worth(p)}k</div><div class="note">${res?'final score':'estimated worth'}${sp?' · on: '+esc(sp.label||sp.t):''}</div><div class="kv">
-<div><span>Cash</span>${p.cash}k</div><div><span>Career</span>${esc(p.career)}</div><div><span>Salary</span>${p.salary}k</div><div><span>Loans</span>${p.loans}</div><div><span>House</span>${p.house?p.house.kind:'—'}</div><div><span>Insured</span>${p.insured?'yes':'no'}</div><div><span>Stock</span>${p.stock?'#'+p.stock:'—'}</div><div><span>Kids</span>${p.kids}</div><div><span>Life tiles</span>${p.life.length}</div><div><span>Retired</span>${p.retire||'—'}</div></div></div>`}).join('')}
+function log(p,msg){msgs.push([p.i,p.name,msg]);const d=document.createElement('div');d.style.color=COLORS[p.i];d.textContent=`${p.name}: ${msg}`;logEl.prepend(d)}
+function cards(P,res,now=-1){$('pcards').innerHTML=P.map(p=>`<details class="prow" data-i="${p.i}" style="--c:${COLORS[p.i]}"${openP.has(p.i)?' open':''}><summary><span class="tg">${esc(tag(p.name))}</span><span class="nm">${esc(p.name)}${res&&res.winner===p.i?' (winner)':p.i===now?' (up next)':''}<small>${p.retired?'Retired':esc(where(p))}${p.career!=='—'?' · '+esc(p.career):''}</small></span><span class="w">${res?p.total:worth(p)}k</span></summary><div class="kv">
+<div><span>Cash</span>${p.cash}k</div><div><span>Salary</span>${p.salary}k</div><div><span>Loans</span>${p.loans}</div><div><span>House</span>${p.house?p.house.kind:'—'}</div><div><span>Insured</span>${p.insured?'yes':'no'}</div><div><span>Stock</span>${p.stock?'#'+p.stock:'—'}</div><div><span>Kids</span>${p.kids}</div><div><span>Life tiles</span>${p.life.length}</div><div><span>Retired</span>${p.retire||'—'}</div></div></details>`).join('')}
+$('pcards').addEventListener('click',e=>{const s=e.target.closest('summary');if(!s)return;const d=s.parentNode,i=+d.dataset.i;d.open?openP.delete(i):openP.add(i)});
+function recapTurn(next){const by=[];for(const[i,n,m]of msgs){const l=by[by.length-1];l&&l.i===i?l.m.push(m):by.push({i,n,m:[m]})}msgs=[];
+ $('turn').innerHTML=by.map(b=>`<b style="color:${COLORS[b.i]}">${esc(b.n)}</b> ${esc(b.m.join(', '))}.`).join(' ')+(next?` <b>Next: ${esc(next)}.</b>`:'')}
 function stopAuto(){clearInterval(autoT);autoT=null;$('auto').textContent='Auto-play'}
+function controls(over){$('step').classList.toggle('hide',over);$('auto').classList.toggle('hide',over);$('again').classList.toggle('hide',!over)}
 async function play(){
- stopAuto();const C=cfg(),R=mulberry(+$('seed').value||1);logEl.innerHTML='';
+ stopAuto();const C=C0,R=mulberry(C.seed);logEl.innerHTML='';msgs=[];openP.clear();clearTokens();resolveTurn=null;resolveAsk=null;$('ask').className='';$('turn').textContent='';controls(false);
  const g=game(C,R,log);const my={};G=my;let r=g.next();
  while(!r.done&&G===my){const d=r.value;
-  if(d.type==='turn'){cards(d.P);drawBoard(d.P);await new Promise(res=>resolveTurn=res);if(G!==my)return;r=g.next();continue}
-  let a;if(C.players[d.p.i].ask[d.type]&&d.opts.length>1){cards(d.P);drawBoard(d.P);a=await askUser(d,auto(C,d,mulberry(7)));if(G!==my)return}else a=auto(C,d,R);
+  if(d.type==='turn'){cards(d.P,null,d.p.i);drawBoard(d.P,d.p.i);recapTurn(d.p.name);await new Promise(res=>resolveTurn=res);if(G!==my)return;r=g.next();continue}
+  let a;if(C.players[d.p.i].ask[d.type]&&d.opts.length>1){cards(d.P);drawBoard(d.P,d.p.i);recapTurn();a=await askUser(d,auto(C,d,mulberry(7)));if(G!==my)return}else a=auto(C,d,R);
   r=g.next(a)}
- if(G!==my)return;stopAuto();cards(r.value.P,r.value);drawBoard(r.value.P);const w=r.value.winner;const d=document.createElement('div');d.innerHTML=`<b>${w<0?'Tie game':esc(r.value.P[w].name)+' wins'} after ${r.value.turns} turns.</b>`;logEl.prepend(d);G=null}
-function askUser(d,hint){stopAuto();return new Promise(res=>{$('askQ').textContent=`${d.p.name}: ${d.q||d.type}`;const ho=d.opts.find(o=>o.id===hint);$('askHint').textContent=ho?`Strategy card says: ${ho.label}`:'';$('askOpts').innerHTML=d.opts.map(o=>`<button data-id="${esc(o.id)}">${esc(o.label)}</button>`).join('');$('ask').className='on';resolveAsk=id=>{$('ask').className='';resolveAsk=null;res(id)};$('askOpts').querySelector('button').focus()})}
+ if(G!==my)return;G=null;stopAuto();const{P,winner:w,turns}=r.value;cards(P,r.value);drawBoard(P,w);msgs=[];
+ $('turn').innerHTML=`<b>${w<0?'Tie game':esc(P[w].name)+(P[w].name==='You'?' win':' wins')+` with ${P[w].total}k`}</b> after ${turns} turns.`;controls(true)}
+function askUser(d,hint){return new Promise(res=>{$('askQ').textContent=`${d.p.name}: ${d.q||d.type}`;const ho=d.opts.find(o=>o.id===hint);$('askHint').textContent=ho?`Strategy card says: ${ho.label}`:'';$('askOpts').innerHTML=d.opts.map(o=>`<button data-id="${esc(o.id)}">${esc(o.label)}</button>`).join('');$('ask').className='on';$('step').disabled=true;resolveAsk=id=>{$('ask').className='';$('step').disabled=false;resolveAsk=null;res(id)};$('askOpts').querySelector('button').focus({preventScroll:true})})}
 $('askOpts').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&resolveAsk)resolveAsk(b.dataset.id)});
 const nextTurn=()=>{if(resolveTurn){const f=resolveTurn;resolveTurn=null;f()}};
-$('step').onclick=()=>{if(!G)play();else nextTurn()};
-$('auto').onclick=()=>{if(autoT){stopAuto();return}if(!G)play();$('auto').textContent='Pause';autoT=setInterval(()=>{if(!resolveAsk)nextTurn()},matchMedia('(prefers-reduced-motion:reduce)').matches?30:180)};
+$('step').onclick=nextTurn;
+$('auto').onclick=()=>{if(autoT){stopAuto();return}$('auto').textContent='Pause';autoT=setInterval(()=>{if(!resolveAsk)nextTurn()},400)};
+$('again').onclick=()=>{$('seed').value=C0.seed+1;save();C0.seed++;recap();play()};
 
 // ---------- simulation ----------
 const q=(a,f)=>a[Math.min(a.length-1,Math.floor(f*a.length))];
@@ -162,7 +221,7 @@ function report(C,N,tot,wins,cond,margin){const np=C.players.length,st=tot.map(s
  const best=wins.slice(0,np).reduce((b,w,i)=>w>wins[b]?i:b,0),fair=100/np;
  const lab=(k,id)=>{const d=DEC.find(x=>x[0]===k);const o={enroll:'Enroll',skip:'Skip'}[id];return`${d[1]}: ${o||(d[2].find(x=>x[0]===id)||[0,id])[1]}`};
  const condRows=C.players.flatMap((pl,pi)=>Object.entries(cond[pi]).sort().map(([k,c])=>{const[t,id]=k.split('|');return`<tr><td style="color:${COLORS[pi]}">${nm(pi)}</td><td>${esc(lab(t,id))}</td><td class="num">${c.n.toLocaleString()}</td><td class="num">${(100*c.w/c.n).toFixed(1)}%</td><td class="num">${Math.round(c.s/c.n)}k</td></tr>`}));
- $('simOut').innerHTML=`<h2>${nm(best)} wins ${pct(wins[best])} of ${N.toLocaleString()} games</h2><p class="note">An even ${np}-way split would be ${fair.toFixed(1)}% each.</p>
+ $('simOut').innerHTML=`<h2>${nm(best)} ${C.players[best].name==='You'?'win':'wins'} ${pct(wins[best])} of ${N.toLocaleString()} games</h2><p class="note">An even ${np}-way split would be ${fair.toFixed(1)}% each.</p>
 <div class="bar" role="img" aria-label="Win share">${wins.map((w,i)=>w?`<div style="width:${100*w/N}%;background:${i<np?COLORS[i]:'#888'}" title="${i<np?nm(i):'Tie'} ${pct(w)}">${i<np?nm(i):'Tie'} ${pct(w)}</div>`:'').join('')}</div>
 <div class="grid2" style="margin-top:16px"><div class="card"><h3>Final score distribution</h3><p class="note">${C.players.map((p,i)=>`<span style="color:${COLORS[i]}">■</span> ${nm(i)}`).join(' &nbsp;')} · share of games per bin, central 99%</p><div class="fig"><svg id="h1"></svg></div></div>
 <div class="card"><h3>${C.players[0].name==='You'?'Your':nm(0)+'’s'} margin over the best rival</h3><p class="note">Right of the dashed line is a win · median ${Math.round(ms.med)}k · P10 ${Math.round(ms.p10)}k · P90 ${Math.round(ms.p90)}k</p><div class="fig"><svg id="h2"></svg></div></div></div>
@@ -171,11 +230,26 @@ ${st.map((s,i)=>`<tr><td style="color:${COLORS[i]}">${nm(i)}</td><td class="num"
 ${condRows.length?`<div class="card scroll" style="margin-top:16px"><h3>What the random choices did</h3><p class="note">Win rate and mean score split by each event set to Random.</p><table><thead><tr><th>Player</th><th>Choice</th><th class="num">Games</th><th class="num">Win rate</th><th class="num">Mean</th></tr></thead><tbody>${condRows.join('')}</tbody></table></div>`:`<p class="note">Tip: set an event to Random, or use the Chaos type, to see which option wins more.</p>`}`;
  const draw=()=>{hist($('h1'),tot.map((v,i)=>({v,c:COLORS[i]})));hist($('h2'),[{v:margin,c:COLORS[0]}])};const ro=new ResizeObserver(draw);ro.observe($('h1'));draw()}
 
-// ---------- tabs ----------
-let mode='play';
-function setMode(m){mode=m;$('tbPlay').setAttribute('aria-selected',m==='play');$('tbSim').setAttribute('aria-selected',m==='sim');$('playView').classList.toggle('hide',m!=='play');$('simView').classList.toggle('hide',m!=='sim');$('nWrap').classList.toggle('hide',m!=='sim');$('step').classList.toggle('hide',m!=='play');$('auto').classList.toggle('hide',m!=='play');$('go').textContent=m==='play'?'New game':'Run simulation'}
+// ---------- screens: setup, then play or results ----------
+let mode='play',screen='setup',boardOpen=true;
+function setMode(m){mode=m;$('tbPlay').setAttribute('aria-selected',m==='play');$('tbSim').setAttribute('aria-selected',m==='sim');$('nWrap').classList.toggle('hide',m!=='sim');$('go').textContent=m==='play'?'Start game':'Run simulation';
+ $('setupNote').textContent=m==='play'?'Pick a type for each player, or open the strategy and tune each event. Tick a box to make that call by hand.':'Pick a type for each player, or tune each event. Every game follows the strategy; set an event to Random to see which option wins more.'}
+function recap(){const n=C0.players.length;$('recapLine').textContent=`${n} players · seed ${C0.seed}`+(C0.N?` · ${C0.N.toLocaleString()} games`:'');
+ $('recapBody').innerHTML=`<p style="margin:0 0 10px">${C0.players.map((p,i)=>`<b style="color:${COLORS[i]}">${esc(p.name)}</b> ${esc(p.type)}`).join(' · ')}</p><div class="scroll"><table><thead><tr><th>Event</th>${C0.players.map((p,i)=>`<th style="color:${COLORS[i]}">${esc(p.name)}</th>`).join('')}</tr></thead><tbody>${DEC.map(([k,l,o])=>`<tr><td>${l}</td>${C0.players.map(p=>`<td>${!C0.N&&p.ask[k]?'<b>You choose</b>':(o.find(x=>x[0]===p.strat[k])||[0,p.strat[k]])[1]}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`}
+function show(sc,push){if(screen==='play'&&sc!=='play'){stopAuto();boardOpen=$('boardBox').open}
+ const was=screen;screen=sc;const run=sc!=='setup';$('scSetup').classList.toggle('hide',run);$('scRun').classList.toggle('hide',!run);$('arena').classList.toggle('hide',run);
+ $('playView').classList.toggle('hide',sc!=='play');$('simView').classList.toggle('hide',sc!=='results');
+ (run?$('slotRules'):$('slotSetup')).append($('rulesBox'));(sc==='play'?$('slotBoard'):$('slotSetup')).append($('boardBox'));
+ if(was!==sc){$('boardBox').open=sc==='play'&&boardOpen;$('rulesBox').open=false;scrollTo(0,0)}
+ $('resume').classList.toggle('hide',!G);if(!run){simRun++;$('go').disabled=false}
+ drawBoard(sc==='play'?lastP:null);if(push)try{location.hash=run?sc:''}catch(e){}}
 $('tbPlay').onclick=()=>setMode('play');$('tbSim').onclick=()=>setMode('sim');
-$('go').onclick=()=>{if(mode==='play'){G=null;resolveTurn=null;resolveAsk=null;$('ask').className='';play()}else simulate()};
+$('go').onclick=()=>{const c=cfg();c.seed=+$('seed').value||1;c.players.forEach((p,i)=>p.type=(TYPES[PL[i].type]||['Custom'])[0]);G=null;C0=c;
+ if(mode==='play'){recap();show('play',true);play()}else{c.N=Math.max(10,Math.min(200000,+$('nGames').value||1000));recap();$('simOut').innerHTML='';show('results',true);simulate()}};
+$('resume').onclick=()=>show('play',true);
+$('change').onclick=()=>show('setup',true);
+addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(h===screen)return;if(h==='play'&&C0&&!C0.N)show('play');else if(h==='results'&&C0&&C0.N&&$('simOut').innerHTML)show('results');else if(screen!=='setup')show('setup')});
+setMode('play');
 }
 </script><script>
 // Arena (nathandunn/arena): leagues across the app suite, reached same-origin through nginx's /api/arena/ proxy.
