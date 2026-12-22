@@ -81,7 +81,7 @@ summary:focus-visible{outline:3px solid var(--you);outline-offset:2px;border-rad
 #turn{margin:0 0 8px;font-size:15px;line-height:1.4}
 .dock #ask{margin:0 0 10px}
 .top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:14px}
-.top h2{margin:0}
+.top h2{margin:0}#change{min-height:44px;padding:0 18px;font-size:15px;cursor:pointer}
 @media(max-width:600px){#board{display:flex;flex-wrap:wrap;gap:4px 8px}#board .lane{margin:0;width:100%;gap:0}#board .lane.half{width:auto}#board .lane b{line-height:1.2}.sq{gap:12px 4px;padding-top:7px}.sq .s.go{width:32px}}
 @media(min-width:900px){#boardBox .sq .s{width:30px;height:30px;line-height:30px}#boardBox .sq .s.go{width:60px}}
 /* ── back to apps (shared snippet — keep identical across apps) ── */
@@ -100,17 +100,17 @@ summary:focus-visible{outline:3px solid var(--you);outline-offset:2px;border-rad
 <section class="band" style="padding-top:0"><div class="wrap">
 <div class="tabs" role="tablist"><button role="tab" id="tbPlay" aria-selected="true">Play one game</button><button role="tab" id="tbSim" aria-selected="false">Simulate many</button></div>
 <div class="row" style="margin-bottom:14px"><label>Players<select id="nPl"><option>2</option><option>3</option><option selected>4</option><option>5</option><option>6</option></select></label><label>Seed<input id="seed" type="number" value="42"></label><label id="nWrap" class="hide">Games<input id="nGames" type="number" value="5000" min="10" max="200000" step="100"></label></div>
+<div class="row" style="margin:0 0 14px"><button id="go">Start game</button><button id="resume" class="alt hide">Back to current game</button></div>
 <p class="note" id="setupNote"></p>
 <div class="grid2" id="players"></div>
-<div class="row" style="margin:16px 0 22px"><button id="go">Start game</button><button id="resume" class="alt hide">Back to current game</button></div>
-<div id="slotSetup">
+<div id="slotSetup" style="margin-top:16px">
 <details class="fold" id="rulesBox"><summary>Rules</summary><div class="in"><p style="margin:0;font-size:15px">Money in $k. Start with 200. Spin 1–10. Paydays pay salary when passed. Going negative takes 50k loans, repaid at 60k each at the end. College costs 100 and unlocks degree careers (draw 2, keep one). Stock costs 50: every spin of your number by anyone pays you 10. House sells at retirement for 0.68–1.4× cost. Insurance (30) blocks disasters. Night school costs 100 for a shot at a better degree job. Gamble: 25 to bet, hit your number for 250. Lawsuit: the player you sue pays you 100. Kids and weddings bring gifts from every other player; kids are worth 50 each at the end. Retire safe for +150, or risky: the richest risky retiree takes +300; a lone risky retiree needs a 7+ to collect it.</p></div></details>
 <details class="fold blue" id="boardBox"><summary>Board</summary><div class="in"><div id="board"></div><p id="sqInfo">Tap a square to see what it does.</p>
 <div class="legend"><span><i class="s payday">$</i>Payday</span><span><i class="s stop">!</i>Stop and decide</span><span><i class="s life">★</i>Life tile</span><span><i class="s kid">1</i>Kids</span><span><i class="s disaster">×</i>Disaster</span><span><i class="s tax">%</i>Tax</span><span><i class="s gamble">?</i>Gamble</span><span><i class="s lawsuit">§</i>Lawsuit</span><span><i class="s raise">↑</i>Raise</span><span><i class="s">±</i>Cash event</span></div></div></details>
 </div></div></section></main>
 
 <main id="scRun" class="hide"><section class="band"><div class="wrap">
-<div class="top"><a class="back-to-apps" href="https://apps.precogsoftwareservices.com">← Apps</a><button id="change" class="alt">Change setup</button></div>
+<div class="top"><button id="change" class="back-to-apps" aria-label="Back to setup">← Setup</button></div>
 <details class="fold" id="recap"><summary>Setup <small id="recapLine"></small></summary><div class="in" id="recapBody"></div></details>
 <div id="playView"><div id="slotBoard"></div>
 <div class="dock"><p id="turn" aria-live="polite"></p>
