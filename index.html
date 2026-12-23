@@ -42,6 +42,8 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 .dot{width:14px;height:14px;border-radius:50%;background:var(--c);flex:none}
 .kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(7.5em,1fr));gap:4px 12px;font-size:14px;margin-top:8px}.kv div span{display:block;color:var(--mut);font-size:13px}
 .big{font:600 clamp(26px,4vw,38px) Fredoka,sans-serif;white-space:nowrap}
+#arInvites{display:block;width:100%;margin:6px 0;font:16px Nunito,sans-serif;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.arBtn{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border:2px solid var(--line);border-radius:22px;color:var(--ink);font:600 16px Fredoka,sans-serif;text-decoration:none}
 #log{max-height:340px;overflow:auto;font-size:14px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 14px}
 #log div{padding:2px 0;border-bottom:1px dashed var(--line)}
 #ask{display:none;background:var(--y);color:#101a3a;border-radius:14px;padding:16px;margin:12px 0}#ask.on{display:block}
@@ -261,7 +263,7 @@ setMode('play');
   try { code = localStorage.getItem(KEY) || ''; } catch (e) {}
   const keep = c => { code = c; try { c ? localStorage.setItem(KEY, c) : localStorage.removeItem(KEY); } catch (e) {} };
   const call = (method, path, body) => fetch(API + path, {method, credentials: 'same-origin', headers: {'Content-Type': 'application/json'},
-    body: body ? JSON.stringify(body) : undefined}).then(r => r.json().then(j => { if (!r.ok) throw new Error(j.need === 'signin' ? 'Online play needs a Google sign-in first (the link above); the admin then approves you.' : (j.error || ('HTTP ' + r.status))); return j; }));
+    body: body ? JSON.stringify(body) : undefined}).then(r => r.json().then(j => { if (!r.ok) throw new Error(j.need === 'signin' ? 'Online play needs a Google sign-in first (the link above).' : (j.error || ('HTTP ' + r.status))); return j; }));
   const say = (t, bad) => { $('arStatus').textContent = t || ''; $('arStatus').style.color = bad ? 'var(--r, #e63946)' : ''; };
   // Player 1's card, as the page saved it (or the default Opportunist)
   function mine() {
@@ -269,48 +271,72 @@ setMode('play');
     let p = null;
     try { const sv = JSON.parse(localStorage.getItem('lifesim2') || 'null'); p = sv && sv.PL && sv.PL[0]; } catch (e) {}
     const strat = {...base, ...E.TYPES.opportunist[1], ...((p && p.strat) || {})};
-    return {name: ((p && p.name) || 'You').slice(0, 30), strat};
+    let name = (p && p.name) || 'You';
+    if (name === 'You' && acct && acct.name) name = acct.name.trim().split(/\s+/)[0] || name;   // a league needs telling apart
+    return {name: name.slice(0, 30), strat};
   }
-  const SIGNIN = 'https://arena.apps.precogsoftwareservices.com/signin?next=' + encodeURIComponent(location.origin + '/#arena');
-  let acct = null;
-  function who() {   // the Arena account line: online play needs a Google sign-in the admin has approved
+  const ARENA = 'https://arena.apps.precogsoftwareservices.com';
+  const link = c => location.origin + '/' + (c ? '?league=' + c : '') + '#arena';
+  const signin = () => ARENA + '/signin?next=' + encodeURIComponent(link(code));
+  let acct = null, asked = [];
+  // an invitation link (?league=CODE) opens that league
+  const linked = (new URLSearchParams(location.search).get('league') || '').toUpperCase();
+  if (/^[A-Z2-9]{6}$/.test(linked)) { keep(linked); try { history.replaceState(null, '', '/#arena'); } catch (e) {} }
+  function who() {   // the account line, then any invitations waiting for this Google account
     const a = acct;
-    return '<p class="note">' + (!a ? `Online play needs a Google sign-in, approved once by the admin. <a href="${SIGNIN}">Sign in on Arena</a>`
+    return '<p class="note">' + (!a ? `Playing other people needs a Google sign-in. An invitation lets you straight in. <a href="${esc(signin())}">Sign in with Google</a>`
       : a.status === 'approved' ? `Signed in as ${esc(a.email)}.`
-      : a.status === 'pending' ? `Signed in as ${esc(a.email)} - waiting for the admin's approval. Solo play is yours meanwhile.`
-      : `Signed in as ${esc(a.email)} - not allowed to play online.`) + '</p>';
+      : a.status === 'pending' ? `Signed in as ${esc(a.email)}. Ask a player to invite this address, or wait for the admin's approval. Solo play is yours meanwhile.`
+      : `Signed in as ${esc(a.email)}. This account isn't allowed to play online.`) + '</p>'
+      + asked.filter(i => i.game === GAME && i.code !== code).map(i => `<p style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><span><b>${esc(i.from || 'A player')}</b> invited you to ${esc(i.name)}</span><button data-open="${esc(i.code)}">Open</button></p>`).join('');
   }
+  $('arBody').addEventListener('click', e => { const b = e.target.closest('[data-open]'); if (b) { keep(b.dataset.open); say(''); load(); } });
   const STATUS = {open: 'Open for entries', ready: 'All in - starting', checking: 'Checking entries', playing: 'Being played', final: 'Playing the final', done: 'Played', failed: "Couldn't be played"};
+  const inviteText = lg => `Play me at Life Path Simulator. Sign in with the Google account I invited, then send your strategy in: ${link(lg.code)}`;
   function show(lg) {
     const you = (lg.clubs || []).filter(c => c.you).map(c => c.name);
-    let h = who() + `<p><b>League ${esc(lg.code)}</b> · ${esc(STATUS[lg.status] || lg.status)} · ${lg.entries.length} of ${lg.players} entered</p>`;
+    let h = who() + `<p><b>${esc(lg.name || 'League ' + lg.code)}</b> · ${esc(STATUS[lg.status] || lg.status)} · ${lg.entries.length} of ${lg.players} entered</p>`;
     h += '<p class="note">' + lg.entries.map(e => esc(e.team) + (e.you ? ' (you)' : '')).join(', ') + '</p>';
+    const byInvite = lg.invited != null, open = lg.status === 'open', shut = open && lg.may_enter === false;
+    if (shut) h += acct ? `<p>This league is by invitation, and ${esc(acct.email)} isn't on its list. If another of your Google accounts was invited, <a href="${esc(signin())}">switch to it</a>.</p>`
+      : `<p>You need the Google account that was invited. <a href="${esc(signin())}">Sign in with Google</a></p>`;
+    if (lg.invites) h += '<ul style="margin:0 0 12px;padding-left:20px">' + lg.invites.map(i => `<li>${esc(i.email)}: ${i.entered ? '<b>entered</b>' : open ? 'not in yet' : 'did not enter'}</li>`).join('') + '</ul>';
     if (lg.progress && lg.status !== 'done') h += `<p class="note">${lg.progress.done} of ${lg.progress.of} steps done</p>`;
     if (lg.champion) h += `<p><b>Champion: ${esc(lg.champion)}</b>${lg.champion_human ? '' : ' (a preset)'}</p>`;
     if (lg.table) h += '<ol>' + lg.table.map(r => `<li>${you.includes(r.name) ? '<b>' + esc(r.name) + '</b>' : esc(r.name)} · ${r.pts} pts${r.human ? '' : ' · preset'}</li>`).join('') + '</ol>';
     (lg.notes || []).forEach(n => { h += `<p class="note">${esc(n)}</p>`; });
     h += '<p style="display:flex;flex-wrap:wrap;gap:8px">';
-    if (lg.status === 'open') h += `<button id="arSend">${lg.entries.some(e => e.you) ? 'Update my entry' : 'Send my strategy in'}</button>`;
+    if (open && !shut) h += `<button id="arSend">${lg.entries.some(e => e.you) ? 'Update my entry' : 'Send my strategy in'}</button>`;
+    if (open && lg.yours && byInvite) h += `<button class="alt" id="arShare">Share invitation</button><a class="arBtn" href="mailto:${lg.invites.map(i => encodeURIComponent(i.email)).join(',')}?subject=${encodeURIComponent(lg.name)}&body=${encodeURIComponent(inviteText(lg))}">Email it</a>`;
+    if (open && lg.yours && lg.entries.length && lg.entries.length < lg.players) h += '<button class="alt" id="arStart">Start without the rest</button>';
     h += '<button class="alt" id="arRefresh">Refresh</button>';
     h += `<a href="https://arena.apps.precogsoftwareservices.com/l/${GAME}/${esc(lg.code)}" target="_blank" rel="noopener"><button class="alt" type="button">Full results</button></a>`;
     h += '<button class="alt" id="arLeave">Leave</button></p>';
     $('arBody').innerHTML = h;
     if ($('arSend')) $('arSend').onclick = () => { const m = mine(); say('Sending...'); call('PUT', '/league/' + code + '/entry', {team: m.name, entry: m}).then(l => { say(l.status === 'open' ? 'Entry in. Waiting for the others.' : 'Last entry in - Arena is playing it.'); show(l); }).catch(e => say(e.message, true)); };
+    if ($('arShare')) $('arShare').onclick = () => {
+      const t = inviteText(lg);
+      if (navigator.share) navigator.share({text: t}).catch(() => {});
+      else navigator.clipboard.writeText(t).then(() => say('Invitation copied. Paste it to your friends.'), () => say(t));
+    };
+    if ($('arStart')) $('arStart').onclick = () => { say('Starting...'); call('POST', '/league/' + code + '/start').then(l => { say('Arena is playing it. Presets fill the empty seats.'); show(l); }).catch(e => say(e.message, true)); };
     $('arRefresh').onclick = load;
     $('arLeave').onclick = () => { (lg.status === 'open' ? call('DELETE', '/league/' + code + '/entry').catch(() => null) : Promise.resolve()).then(() => { keep(''); say(''); start(); }); };
     if (!['open', 'done', 'failed'].includes(lg.status)) setTimeout(() => { if (code === lg.code) load(); }, 4000);
   }
   function load() { call('GET', '/league/' + code).then(show).catch(e => { say(e.message, true); keep(''); start(); }); }
   function start() {
-    let h = who() + '<p style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><span>New league for</span>';
-    [1, 2, 3, 4, 6].forEach(n => { h += `<button class="alt" data-n="${n}">${n === 1 ? 'just me' : n + ' players'}</button>`; });
-    h += '</p><p style="display:flex;flex-wrap:wrap;gap:8px"><input id="arCode" placeholder="League code" maxlength="8" aria-label="League code" style="text-transform:uppercase"><button class="alt" id="arJoin">Join</button></p>';
-    $('arBody').innerHTML = h;
-    $('arBody').querySelectorAll('[data-n]').forEach(b => b.onclick = () => { say('Making the league...'); call('POST', '/league', {players: +b.dataset.n, name: mine().name + "'s league"}).then(l => { keep(l.code); say('League ' + l.code + ' made - share the code.'); show(l); }).catch(e => say(e.message, true)); });
-    $('arJoin').onclick = () => { const c = $('arCode').value.trim().toUpperCase().replace(/[^A-Z2-9]/g, ''); if (c.length !== 6) { say('A league code is 6 letters and numbers.', true); return; } keep(c); say(''); load(); };
+    const make = body => { say('Making the league...'); call('POST', '/league', {...body, name: (n => n === 'You' ? 'Life Path league' : n + "'s league")(mine().name)}).then(l => {
+      keep(l.code); say(body.invites ? 'League made. Now share the invitation, and send your own strategy in.' : ''); show(l); }).catch(e => say(e.message, true)); };
+    $('arBody').innerHTML = who() + (acct && acct.status === 'approved' ? `<label for="arInvites"><b>Invite up to 5 people by Google email</b></label>
+<textarea id="arInvites" rows="2" placeholder="ann@gmail.com, bob@gmail.com" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="email"></textarea>
+<p class="note">Your invitation also approves them to play online. Presets fill the empty seats.</p>
+<p style="display:flex;flex-wrap:wrap;gap:8px"><button id="arMake">Make the league</button><button class="alt" id="arSolo">Just me against presets</button></p>` : '');
+    if ($('arMake')) $('arMake').onclick = () => { const l = $('arInvites').value.split(/[\s,;]+/).filter(Boolean); if (!l.length) { say('Type at least one Google email address.', true); $('arInvites').focus(); return; } make({invites: l}); };
+    if ($('arSolo')) $('arSolo').onclick = () => make({players: 1});
   }
   // get an Arena ID (cookie) first, then the league we were in
-  fetch('/api/arena/me', {credentials: 'same-origin'}).then(r => r.json()).then(me => { acct = me.account || null; code ? load() : start(); })
+  fetch('/api/arena/me', {credentials: 'same-origin'}).then(r => r.json()).then(me => { acct = me.account || null; asked = me.invitations || []; code ? load() : start(); })
     .catch(() => { say("Arena can't be reached right now.", true); start(); });
 })();
 </script>

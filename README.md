@@ -7,7 +7,8 @@ Single static page: index.html. Live at https://life-path-sim.apps.precogsoftwar
 ## Arena
 Pit your strategy against other people's: the **Arena** panel sends Player 1's strategy card into a
 league on [Arena](https://arena.apps.precogsoftwareservices.com) (`nathandunn/arena`), the app suite's
-shared league service. One table of six, filled out with the preset types; six rounds of 300 games each
+shared league service. Invite people by Google email (which also approves them to play online) and share
+the link `/?league=<CODE>#arena`. One table of six, filled out with the preset types; six rounds of 300 games each
 with the seats shuffled and rotated, placement points, then a 1,000-game final. Highest average final
 worth wins. No budget: same board, same start, only the strategy differs. "Just me" plays you against five presets.
 
